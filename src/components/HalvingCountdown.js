@@ -5,13 +5,8 @@ import logo from "../icons/shieldicon.gif"
 
 export default function HalvingCountdown() {
     const [blockHeight, setBlockHeight] = useState(null)
-    const [secondsToHalving, setSecondsToHalving] = useState(((new Date("2024-11-15")).getTime() - Date.now() + (3600000 * 6)) / 1000)
-    const halvingBlock = 2726400
-    const body = {
-        "id": "blockNumber",
-        "jsonrpc": "2.0",
-        "method": "getblockchaininfo"
-        }
+    const [secondsToHalving, setSecondsToHalving] = useState(null)
+    const [halvingBlock, setHalvingBlock] = useState(null)
 
     // Random component
     const Completionist = () => <span>The halving is now!!</span>;
@@ -45,36 +40,26 @@ export default function HalvingCountdown() {
     }
 
 
+    // ZecBlock API (CORS enabled, no key): next halving height, current
+    // height and estimated seconds until the halving at the current block spacing
     useEffect(_ => {
-        axios.post("https://zec.getblock.io/62c2e4dd-3012-4127-91cf-70ab813bd22b/mainnet/", body)
+        axios.get("https://api.zecblock.com/v1/network/halving")
         .then(({data}) => {
-            console.log(data)
-            setBlockHeight(+data.estimatedheight)
+            const halving = data.data
+            setBlockHeight(+halving.currentHeight)
+            setHalvingBlock(+halving.halvingBlock)
+            setSecondsToHalving(+halving.estimatedSeconds)
         })
-        .catch(e => {
-                axios.get("https://corsproxy.io/?https://zcashblockexplorer.com/api/v1/blockchain-info")
-                .then(({data}) => {
-                    console.log(data)
-                    setBlockHeight(+data.estimatedheight)
-                    
-                })
-                console.log(e)
-            })
+        .catch(e => console.log(e))
     },[])
-
-    useEffect(_ => {
-        if (blockHeight) {
-            setSecondsToHalving((halvingBlock - blockHeight) * 75)
-        }
-    }, [blockHeight])
 
     return(
         <div className="halving-countdown">
             <img height={200} width={173} src={logo}></img>
             <div className="countdown-header">
-                <h2>Zcash's next halving will take place at  <br/>~{new Date(Date.now() + secondsToHalving * 1000).toLocaleString()}</h2>
-                <h2>Halving block: {halvingBlock}</h2>            
-                {!!blockHeight && <h2>Current block: {blockHeight} ({halvingBlock - blockHeight} blocks to go)</h2>}
+                {!!secondsToHalving && <h2>Zcash's next halving will take place at  <br/>~{new Date(Date.now() + secondsToHalving * 1000).toLocaleString()}</h2>}
+                {!!halvingBlock && <h2>Halving block: {halvingBlock}</h2>}
+                {!!blockHeight && !!halvingBlock && <h2>Current block: {blockHeight} ({halvingBlock - blockHeight} blocks to go)</h2>}
             </div>
             {!!secondsToHalving && 
                 <Countdown
